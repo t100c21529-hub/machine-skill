@@ -8,18 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
-</script>
 </head>
 <body>
 <!-- lab-kit:start -->
-<script type="module">
+<script type="text/plain" data-machine-module>
 // Machine Skill kit: the runtime every machine page is built on.
-// One ES module. Paste it verbatim into the first <script type="module"> of a page
+// One ES module. Paste it verbatim into the first <script type="text/plain" data-machine-module> of a page
 // (scripts/inline.mjs does that), or import it. It needs the import map from
 // kit/template.html (three@0.170.0 from jsDelivr). MIT licence, see LICENSE.
 //
@@ -1520,7 +1514,7 @@ export default LabKit
 
 </script>
 <!-- lab-kit:end -->
-<script type="module">
+<script type="text/plain" data-machine-module>
 const { THREE, Lab, MAT, GEO, clamp, lerp, approach, fmt } = window.LabKit
 
 // BMW N20B20 reference package: 1,997 cc, 84.0 mm bore, 90.1 mm stroke,
@@ -1683,6 +1677,51 @@ lab.autoFilm({
   breakBeat: 'Then lose the timing drive.', breakSub: 'The damaged engine drops to a low-power limp.',
 })
 lab.start()
+</script>
+<script>
+async function startMachine() {
+  const candidates = [
+    { core: 'https://unpkg.com/three@0.170.0/build/three.module.js', addons: 'https://unpkg.com/three@0.170.0/examples/jsm/' },
+    { core: 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js', addons: 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/' },
+    { core: '/local/three.module.js', addons: '/local/addons/' },
+  ]
+  let selected
+  for (const candidate of candidates) {
+    try {
+      const response = await fetch(candidate.core, { method: 'HEAD', mode: 'cors', cache: 'no-store' })
+      if (response.ok) { selected = candidate; break }
+    } catch {}
+  }
+  if (!selected) throw new Error('Three.js 0.170.0 was unavailable from both CDNs and /local/three.module.js.')
+
+  const importMap = document.createElement('script')
+  importMap.type = 'importmap'
+  importMap.textContent = JSON.stringify({ imports: { three: selected.core, 'three/addons/': selected.addons } })
+  document.head.append(importMap)
+
+  for (const source of document.querySelectorAll('[data-machine-module]')) {
+    await new Promise((resolve, reject) => {
+      const module = document.createElement('script')
+      module.type = 'module'
+      module.textContent = source.textContent
+      module.onload = resolve
+      module.onerror = () => reject(new Error('A Machine Skill module failed to initialize.'))
+      document.body.append(module)
+    })
+  }
+}
+
+startMachine().catch((error) => {
+  console.error(error)
+  const notice = document.createElement('pre')
+  notice.textContent = `Unable to load the BMW N20 model: ${error.message}`
+  Object.assign(notice.style, {
+    position: 'fixed', zIndex: '10000', inset: '1rem 1rem auto', margin: 0,
+    padding: '1rem', color: '#fff', background: '#782b24', whiteSpace: 'pre-wrap',
+    font: '14px/1.5 sans-serif',
+  })
+  document.body.append(notice)
+})
 </script>
 </body>
 </html>
